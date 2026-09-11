@@ -445,6 +445,11 @@ func runServer(cmd *cobra.Command, args []string) {
 
 	onesat := app.Group("/api/1sat")
 
+	bsv21routes.RegisterDeprecatedListingQueryRoutes(onesat, func(topic string) bool {
+		_, enabled := e.Managers[topic]
+		return enabled
+	})
+
 	// Register common 1sat routes
 	routes.RegisterRoutes(onesat, &routes.RoutesConfig{
 		Storage:      store,
