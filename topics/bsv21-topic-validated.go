@@ -151,6 +151,17 @@ func (tm *Bsv21ValidatedTopicManager) IdentifyAdmissibleOutputs(ctx context.Cont
 							token.tokensIn += b.Amt
 						}
 					} else {
+						// If the source was already processed, its output was rejected and will never
+						// be admitted. It carries no tokens, so don't report it as missing.
+						if applied, err := tm.storage.DoesAppliedTransactionExist(ctx, &overlay.AppliedTransaction{
+							Txid:  txin.SourceTXID,
+							Topic: tm.topic,
+						}); err != nil {
+							return admit, err
+						} else if applied {
+							slog.Debug("BSV21_INPUT_REJECTED", "topic", tm.topic, "txid", txid.String(), "vin", vin, "source_txid", txin.SourceTXID.String())
+							continue
+						}
 						// NOW log the missing input - we confirmed it's a relevant BSV21 token
 						return admit, NewMissingInputError(txid, txin.SourceTXID, uint32(vin), txin.SourceTxOutIndex, "BSV21_INPUT_MISSING")
 					}
