@@ -195,7 +195,7 @@ replace github.com/bsv-blockchain/go-overlay-services => github.com/bsv-blockcha
 
 // replace github.com/bsv-blockchain/go-overlay-services => ../go-overlay-services
 
-replace github.com/bitcoin-sv/go-templates => github.com/b-open-io/go-templates v0.0.0-20250909045302-0b86e7168b32
+replace github.com/bitcoin-sv/go-templates => github.com/b-open-io/go-templates v0.0.0-20261210164716-ef27ca5bde29
 
 replace github.com/bsv-blockchain/arcade => github.com/bsv-blockchain/arcade v0.0.0-20251209225635-81fbab23d6ce
 
