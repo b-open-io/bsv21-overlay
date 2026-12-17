@@ -126,13 +126,14 @@ func runServer(cmd *cobra.Command, args []string) {
 
 	// Set up chain tracker - use client if CHAINTRACKS_URL is set, otherwise run locally
 	var err error
+	var blockChan <-chan *arcade.BlockHeader
 	chaintracksURL := os.Getenv("CHAINTRACKS_URL")
 	if chaintracksURL != "" {
 		log.Printf("Using remote arcade server at %s", chaintracksURL)
 		chaintracker = chaintracks.NewClient(chaintracksURL)
 		// Start SSE subscription immediately so GetTip() has cached data
 		// The SSE endpoint sends the current tip on connection
-		chaintracker.SubscribeTip(ctx)
+		blockChan = keepSubscribed(ctx, tipMinDelay, tipMaxDelay, chaintracker.SubscribeTip)
 	} else {
 		log.Println("Running arcade locally")
 		bootstrapURL := os.Getenv("BOOTSTRAP_URL")
@@ -236,7 +237,9 @@ func runServer(cmd *cobra.Command, args []string) {
 	}
 
 	// Subscribe to new block notifications
-	blockChan := chaintracker.SubscribeTip(ctx)
+	if blockChan == nil {
+		blockChan = chaintracker.SubscribeTip(ctx)
+	}
 
 	// Start block processor to handle new blocks from P2P
 	go func() {
@@ -247,7 +250,11 @@ func runServer(cmd *cobra.Command, args []string) {
 			case <-ctx.Done():
 				log.Println("Block processor shutting down...")
 				return
-			case blockHeader := <-blockChan:
+			case blockHeader, ok := <-blockChan:
+				if !ok {
+					log.Println("Block notifications closed, block processor stopping")
+					return
+				}
 				if blockHeader == nil {
 					continue
 				}
